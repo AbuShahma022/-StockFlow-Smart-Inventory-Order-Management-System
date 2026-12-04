@@ -9,6 +9,7 @@ import * as products from './products.js'
 import { closeModal , confirmDialog, toast } from './js/ui.js';
 import { renderProductsPage } from './js/productsPage.js';
 import { renderInventoryPage } from './js/inventoryPage.js';
+import { renderOrdersPage } from './js/ordersPage.js';
 
 
 seedIfEmpty();
@@ -27,7 +28,7 @@ const routes = {
   dashboard: placeholder('Dashboard'),
   products: renderProductsPage,
   inventory: renderInventoryPage,
-  orders: placeholder('Orders'),
+  orders: renderOrdersPage,
   activity: placeholder('Activity Log'),
 };
 

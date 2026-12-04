@@ -24,11 +24,11 @@ export function toast(message, type = 'success') {
   }, 3500);
 }
 
-export function openModal(innerHtml) {
+export function openModal(innerHtml, widthClass = 'max-w-lg') {
   const root = document.getElementById('modal-root');
   root.innerHTML = `
     <div data-backdrop class="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4">
-      <div role="dialog" aria-modal="true" class="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white shadow-xl">
+      <div role="dialog" aria-modal="true" class="max-h-[90vh] w-full ${widthClass} overflow-y-auto rounded-xl bg-white shadow-xl">
         ${innerHtml}
       </div>
     </div>`;

@@ -5,10 +5,12 @@ import viteLogo from './assets/vite.svg'
 import { setupCounter } from './counter.js'
 import { load, seedIfEmpty, resetAll } from './storage.js';
 import { logActivity, getActivities, ACTIVITY_TYPES } from './logger.js';
+import * as products from './products.js'
 
 
 seedIfEmpty();
 console.log('Products:', load('products'));
+window.products = products;
 
 window.resetAll = resetAll;
 document.querySelector('#app').innerHTML = `

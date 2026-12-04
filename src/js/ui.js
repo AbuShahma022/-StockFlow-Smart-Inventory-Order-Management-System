@@ -67,3 +67,22 @@ export function confirmDialog({ title, message, confirmText = 'Confirm', danger 
     });
   });
 }
+
+export function field(name, label, type, value, extra = '') {
+  return `
+    <div>
+      <label for="f-${name}" class="mb-1 block text-sm font-medium">${label}</label>
+      <input id="f-${name}" name="${name}" type="${type}" value="${escapeHtml(value)}" ${extra}
+        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-100 disabled:text-slate-500" />
+      <p class="mt-1 hidden text-xs text-red-600" data-error="${name}"></p>
+    </div>`;
+}
+
+export function showErrors(form, errors) {
+  form.querySelectorAll('[data-error]').forEach((p) => { p.textContent = ''; p.classList.add('hidden'); });
+  Object.entries(errors).forEach(([key, message]) => {
+    const p = form.querySelector(`[data-error="${key}"]`);
+    if (p) { p.textContent = message; p.classList.remove('hidden'); }
+    else toast(message, 'error');
+  });
+}

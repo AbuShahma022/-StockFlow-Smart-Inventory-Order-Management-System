@@ -8,6 +8,7 @@ import { logActivity, getActivities, ACTIVITY_TYPES } from './logger.js';
 import * as products from './products.js'
 import { closeModal , confirmDialog, toast } from './js/ui.js';
 import { renderProductsPage } from './js/productsPage.js';
+import { renderInventoryPage } from './js/inventoryPage.js';
 
 
 seedIfEmpty();
@@ -25,7 +26,7 @@ function placeholder(title) {
 const routes = {
   dashboard: placeholder('Dashboard'),
   products: renderProductsPage,
-  inventory: placeholder('Inventory'),
+  inventory: renderInventoryPage,
   orders: placeholder('Orders'),
   activity: placeholder('Activity Log'),
 };

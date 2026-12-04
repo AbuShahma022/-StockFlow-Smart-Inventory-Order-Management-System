@@ -6,6 +6,8 @@ import { setupCounter } from './counter.js'
 import { load, seedIfEmpty, resetAll } from './storage.js';
 import { logActivity, getActivities, ACTIVITY_TYPES } from './logger.js';
 import * as products from './products.js'
+import { closeModal , confirmDialog, toast } from './js/ui.js';
+import { renderProductsPage } from './js/productsPage.js';
 
 
 seedIfEmpty();
@@ -13,57 +15,59 @@ console.log('Products:', load('products'));
 window.products = products;
 
 window.resetAll = resetAll;
-document.querySelector('#app').innerHTML = `
-<section id="center">
-  <div class="hero">
-    <img src="${heroImg}" class="base" width="170" height="179">
-    <img src="${javascriptLogo}" class="framework" alt="JavaScript logo"/>
-    <img src="${viteLogo}" class="vite" alt="Vite logo" />
-  </div>
-  <div>
-    <h1>Get started</h1>
-    <p>Edit <code>src/main.js</code> and save to test <code>HMR</code></p>
-  </div>
-  <button id="counter" type="button" class="counter"></button>
-</section>
 
-<div class="ticks"></div>
+function placeholder(title) {
+  return (el) => {
+    el.innerHTML = `<h1 class="text-2xl font-bold">${title}</h1>
+      <p class="mt-2 text-slate-500">Coming soon.</p>`;
+  };
+}
+const routes = {
+  dashboard: placeholder('Dashboard'),
+  products: renderProductsPage,
+  inventory: placeholder('Inventory'),
+  orders: placeholder('Orders'),
+  activity: placeholder('Activity Log'),
+};
 
-<section id="next-steps">
-  <div id="docs">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#documentation-icon"></use></svg>
-    <h2>Documentation</h2>
-    <p>Your questions, answered</p>
-    <ul>
-      <li>
-        <a href="https://vite.dev/" target="_blank">
-          <img class="logo" src="${viteLogo}" alt="" />
-          Explore Vite
-        </a>
-      </li>
-      <li>
-        <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript" target="_blank">
-          <img class="button-icon" src="${javascriptLogo}" alt="">
-          Learn more
-        </a>
-      </li>
-    </ul>
-  </div>
-  <div id="social">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#social-icon"></use></svg>
-    <h2>Connect with us</h2>
-    <p>Join the Vite community</p>
-    <ul>
-      <li><a href="https://github.com/vitejs/vite" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#github-icon"></use></svg>GitHub</a></li>
-      <li><a href="https://chat.vite.dev/" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#discord-icon"></use></svg>Discord</a></li>
-      <li><a href="https://x.com/vite_js" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#x-icon"></use></svg>X.com</a></li>
-      <li><a href="https://bsky.app/profile/vite.dev" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#bluesky-icon"></use></svg>Bluesky</a></li>
-    </ul>
-  </div>
-</section>
+const sidebar = document.getElementById('sidebar');
+const overlay = document.getElementById('sidebar-overlay');
+const setSidebar = (open) => {
+  sidebar.classList.toggle('-translate-x-full', !open);
+  overlay.classList.toggle('hidden', !open);
+};
+document.getElementById('menu-btn').addEventListener('click', () => setSidebar(true));
+overlay.addEventListener('click', () => setSidebar(false));
 
-<div class="ticks"></div>
-<section id="spacer"></section>
-`
+function router() {
+  const route = location.hash.replace('#/', '') || 'dashboard';
+  const name = routes[route] ? route : 'dashboard';
 
-setupCounter(document.querySelector('#counter'))
+  closeModal();
+  setSidebar(false);
+  document.querySelectorAll('#nav a').forEach((a) => {
+    a.classList.toggle('bg-slate-800', a.dataset.route === name);
+    a.classList.toggle('font-semibold', a.dataset.route === name);
+  });
+  routes[name](document.getElementById('view'));
+}
+
+window.addEventListener('hashchange', router);
+
+document.getElementById('reset-btn').addEventListener('click', async () => {
+  const ok = await confirmDialog({
+    title: 'Reset all data?',
+    message: 'This deletes all products, orders, stock history and activity logs, then restores the sample data. This cannot be undone.',
+    confirmText: 'Reset everything',
+  });
+  if (!ok) return;
+
+  resetAll();
+  router();                       // re-render the current page with fresh data
+  toast('Demo data has been reset.');
+});
+
+
+router();
+
+window.resetAll = resetAll; 

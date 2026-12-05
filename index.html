@@ -4,43 +4,62 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>stockflow</title>
+    <title>Stockflow</title>
     <script src="https://cdn.tailwindcss.com"></script>
-
   </head>
-  <body class="bg-slate-100 text-slate-800">
-  <div id="app" class="min-h-screen lg:flex">
+  <body class="min-h-screen bg-slate-100 text-slate-800">
+
+    <!-- ========== DESKTOP: top navbar ========== -->
+    <header class="sticky top-0 z-30 hidden bg-slate-900 text-slate-100 shadow lg:block">
+      <div class="mx-auto flex h-14 max-w-7xl items-center gap-6 px-8">
+        <a href="#/dashboard" class="text-lg font-bold">📦 Stockflow</a>
+
+        <nav class="flex items-center gap-1" aria-label="Main">
+          <a href="#/dashboard" data-route="dashboard" class="rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-slate-800 hover:text-white">Dashboard</a>
+          <a href="#/products"  data-route="products"  class="rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-slate-800 hover:text-white">Products</a>
+          <a href="#/inventory" data-route="inventory" class="rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-slate-800 hover:text-white">Inventory</a>
+          <a href="#/orders"    data-route="orders"    class="rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-slate-800 hover:text-white">Orders</a>
+          <a href="#/activity"  data-route="activity"  class="rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-slate-800 hover:text-white">Activity Log</a>
+        </nav>
+
+        <button data-reset
+          class="ml-auto rounded-lg border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:bg-slate-800 hover:text-white">
+          ↺ Reset demo data
+        </button>
+      </div>
+    </header>
+
+    <!-- ========== MOBILE / TABLET: top bar + slide-in sidebar ========== -->
+    <header class="flex items-center gap-3 border-b bg-white px-4 py-3 lg:hidden">
+      <button id="menu-btn" aria-label="Open menu" class="text-2xl leading-none">☰</button>
+      <span class="font-semibold">Stockflow</span>
+    </header>
+
     <div id="sidebar-overlay" class="fixed inset-0 z-20 hidden bg-black/40 lg:hidden"></div>
 
     <aside id="sidebar"
-      class="fixed inset-y-0 left-0 z-30 w-64 -translate-x-full transform bg-slate-900 text-slate-100 transition-transform lg:static lg:translate-x-0">
+      class="fixed inset-y-0 left-0 z-30 flex w-64 -translate-x-full transform flex-col bg-slate-900 text-slate-100 transition-transform lg:hidden">
       <div class="px-6 py-5 text-lg font-bold">📦 Stockflow</div>
-      <nav class="space-y-1 px-3" id="nav">
-        <a href="#/dashboard" data-route="dashboard" class="block rounded-lg px-3 py-2 text-sm hover:bg-slate-800">Dashboard</a>
-        <a href="#/products"  data-route="products"  class="block rounded-lg px-3 py-2 text-sm hover:bg-slate-800">Products</a>
-        <a href="#/inventory" data-route="inventory" class="block rounded-lg px-3 py-2 text-sm hover:bg-slate-800">Inventory</a>
-        <a href="#/orders"    data-route="orders"    class="block rounded-lg px-3 py-2 text-sm hover:bg-slate-800">Orders</a>
-        <a href="#/activity"  data-route="activity"  class="block rounded-lg px-3 py-2 text-sm hover:bg-slate-800">Activity Log</a>
+      <nav class="space-y-1 px-3" aria-label="Mobile">
+        <a href="#/dashboard" data-route="dashboard" class="block rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-slate-800">Dashboard</a>
+        <a href="#/products"  data-route="products"  class="block rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-slate-800">Products</a>
+        <a href="#/inventory" data-route="inventory" class="block rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-slate-800">Inventory</a>
+        <a href="#/orders"    data-route="orders"    class="block rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-slate-800">Orders</a>
+        <a href="#/activity"  data-route="activity"  class="block rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-slate-800">Activity Log</a>
       </nav>
-       <div class="mt-auto p-3">
-    <button id="reset-btn"
-      class="w-full rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800">
-      ↺ Reset demo data
-    </button>
-  </div>
+      <div class="mt-auto p-3">
+        <button data-reset
+          class="w-full rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800">
+          ↺ Reset demo data
+        </button>
+      </div>
     </aside>
 
-    <div class="min-w-0 flex-1">
-      <header class="flex items-center gap-3 border-b bg-white px-4 py-3 lg:hidden">
-        <button id="menu-btn" aria-label="Open menu" class="text-2xl leading-none">☰</button>
-        <span class="font-semibold">StockPilot</span>
-      </header>
-      <main id="view" class="p-4 sm:p-6 lg:p-8"></main>
-    </div>
-  </div>
+    <main id="view" class="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8"></main>
 
-  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2"></div>
-  <div id="modal-root"></div>
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2"></div>
+    <div id="modal-root"></div>
+
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

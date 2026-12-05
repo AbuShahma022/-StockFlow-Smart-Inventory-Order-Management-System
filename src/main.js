@@ -2,12 +2,8 @@ import './style.css'
 import heroImg from './assets/hero.png'
 import javascriptLogo from './assets/javascript.svg'
 import viteLogo from './assets/vite.svg'
-import { setupCounter } from './counter.js'
 import { load, seedIfEmpty, resetAll,checkStorageHealth, StorageError } from './storage.js';
 import { showStorageProblem } from './js/errorState.js';
-
-import { logActivity, getActivities, ACTIVITY_TYPES } from './logger.js';
-import * as products from './products.js'
 import { closeModal , confirmDialog, toast } from './js/ui.js';
 import { renderProductsPage } from './js/productsPage.js';
 import { renderInventoryPage } from './js/inventoryPage.js';
@@ -34,6 +30,8 @@ const routes = {
 let blocked = false; // true while the storage error screen is showing
 
 
+
+// ---------- Mobile sidebar ----------
 const sidebar = document.getElementById('sidebar');
 const overlay = document.getElementById('sidebar-overlay');
 const setSidebar = (open) => {
@@ -76,9 +74,14 @@ function router() {
 
   closeModal();
   setSidebar(false);
-  document.querySelectorAll('#nav a').forEach((a) => {
-    a.classList.toggle('bg-slate-800', a.dataset.route === name);
-    a.classList.toggle('font-semibold', a.dataset.route === name);
+
+  // Highlights the active link in BOTH the desktop navbar and the mobile sidebar
+  document.querySelectorAll('[data-route]').forEach((a) => {
+    const active = a.dataset.route === name;
+    a.classList.toggle('bg-slate-800', active);
+    a.classList.toggle('text-white', active);
+    a.classList.toggle('font-semibold', active);
+    a.classList.toggle('text-slate-300', !active);
   });
 
   try {
@@ -90,8 +93,8 @@ function router() {
 
 window.addEventListener('hashchange', () => { if (!blocked) router(); });
 
-// ---------- Reset demo data button ----------
-document.getElementById('reset-btn').addEventListener('click', async () => {
+// ---------- Reset demo data (desktop navbar button + mobile sidebar button) ----------
+async function handleReset() {
   const ok = await confirmDialog({
     title: 'Reset all data?',
     message: 'This deletes all products, orders, stock history and activity logs, then restores the sample data. This cannot be undone.',
@@ -106,7 +109,11 @@ document.getElementById('reset-btn').addEventListener('click', async () => {
   } catch (err) {
     handleRuntimeError(err);
   }
-});
+}
+
+document.querySelectorAll('[data-reset]').forEach((btn) =>
+  btn.addEventListener('click', () => { setSidebar(false); handleReset(); })
+);
 
 // ---------- Start ----------
 function boot() {

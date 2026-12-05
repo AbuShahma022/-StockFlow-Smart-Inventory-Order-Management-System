@@ -6,14 +6,99 @@ const KEYS = {
 };
 const SEEDED_FLAG = 'ioms_seeded';
 
-export function load(name) {
-  try {
-    const raw = localStorage.getItem(KEYS[name]);
-    return raw ? JSON.parse(raw) : [];
-  } catch (err) {
-    console.error(`Failed to load "${name}"`, err);
-    return [];
+// ---------- Errors ----------
+export class StorageError extends Error {
+  constructor(message, code, collection = null) {
+    super(message);
+    this.name = 'StorageError';
+    this.code = code; // 'corrupt' | 'unavailable' | 'quota' | 'write'
+    this.collection = collection;
   }
+}
+
+const isQuotaError = (err) =>
+  err && (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED');
+
+// ---------- Validation (detects damaged or hand-edited data) ----------
+const REQUIRED = {
+  products: ['id', 'name', 'sku', 'category', 'price', 'stock', 'lowStockThreshold'],
+  orders: ['id', 'orderNumber', 'customerName', 'items', 'total', 'status'],
+  adjustments: ['id', 'productId', 'type', 'quantity', 'previousStock', 'newStock', 'timestamp'],
+  activities: ['id', 'type', 'description', 'timestamp'],
+};
+
+function validate(name, data) {
+  if (!Array.isArray(data)) return 'expected a list of records';
+
+  for (let i = 0; i < data.length; i++) {
+    const item = data[i];
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return `record ${i + 1} is not an object`;
+    const missing = REQUIRED[name].find((f) => item[f] === undefined || item[f] === null);
+    if (missing) return `record ${i + 1} is missing "${missing}"`;
+  }
+
+  if (name === 'products') {
+    const bad = data.findIndex((p) =>
+      typeof p.price !== 'number' ||
+      !Number.isInteger(p.stock) || p.stock < 0 ||            // stock must never be negative
+      !Number.isInteger(p.lowStockThreshold) || p.lowStockThreshold < 0);
+    if (bad !== -1) return `product ${bad + 1} has an invalid price, stock or threshold`;
+  }
+  if (name === 'orders') {
+    const bad = data.findIndex((o) => !Array.isArray(o.items) || typeof o.total !== 'number');
+    if (bad !== -1) return `order ${bad + 1} has invalid items or total`;
+  }
+  return null;
+}
+
+
+function parseCollection(name, raw) {
+  let data;
+  try { data = JSON.parse(raw); } catch { return { reason: 'not valid JSON' }; }
+  const reason = validate(name, data);
+  return reason ? { reason } : { data };
+}
+
+// ---------- Health check (run at startup) ----------
+export function isStorageAvailable() {
+  try {
+    const k = '__ioms_test__';
+    localStorage.setItem(k, '1');
+    localStorage.removeItem(k);
+    return true;
+  } catch (err) {
+    return isQuotaError(err); // a full storage is still "available"
+  }
+}
+
+export function checkStorageHealth() {
+  if (!isStorageAvailable()) return { ok: false, unavailable: true, problems: [] };
+
+  const problems = [];
+  for (const [name, key] of Object.entries(KEYS)) {
+    const raw = localStorage.getItem(key);
+    if (raw === null) continue;
+    const { reason } = parseCollection(name, raw);
+    if (reason) problems.push({ name, reason });
+  }
+  return { ok: problems.length === 0, unavailable: false, problems };
+}
+
+
+
+// ---------- Read / write ----------
+export function load(name) {
+  let raw;
+  try {
+    raw = localStorage.getItem(KEYS[name]);
+  } catch {
+    throw new StorageError('Browser storage is unavailable.', 'unavailable', name);
+  }
+  if (raw === null) return [];
+
+  const { data, reason } = parseCollection(name, raw);
+  if (reason) throw new StorageError(`Saved ${name} data is damaged: ${reason}.`, 'corrupt', name);
+  return data;
 }
 
 export function save(name, data) {
@@ -21,8 +106,10 @@ export function save(name, data) {
     localStorage.setItem(KEYS[name], JSON.stringify(data));
     return true;
   } catch (err) {
-    console.error(`Failed to save "${name}"`, err);
-    return false;
+    if (isQuotaError(err)) {
+      throw new StorageError('Browser storage is full. Free some space and try again.', 'quota', name);
+    }
+    throw new StorageError('Could not save your changes. Browser storage may be blocked.', 'write', name);
   }
 }
 
@@ -32,6 +119,16 @@ export function generateId(prefix) {
 
 export function nowISO() {
   return new Date().toISOString();
+}
+
+// ---------- Backup (raw strings, even if they are not valid JSON) ----------
+export function getRawBackup() {
+  const backup = { exportedAt: nowISO(), data: {} };
+  for (const [name, key] of Object.entries(KEYS)) {
+    const raw = localStorage.getItem(key);
+    if (raw !== null) backup.data[name] = raw;
+  }
+  return backup;
 }
 
 export function seedIfEmpty() {

@@ -1,7 +1,19 @@
-import { load, save, generateId, nowISO } from '../storage.js';
+import { load, save, generateId, nowISO ,StorageError } from '../storage.js';
 import { getProductById } from '../products.js';
 import { applyStockChange, ADJUSTMENT_TYPES } from './inventory.js';
 import { logActivity, ACTIVITY_TYPES } from '../logger.js';
+
+function rollbackStock(lines, orderId, orderNumber) {
+  lines.forEach((l) => {
+    try {
+      applyStockChange(l.productId, l.quantity, {
+        type: ADJUSTMENT_TYPES.CANCEL,
+        reason: `Rollback of failed order ${orderNumber}`,
+        orderId,
+      });
+    } catch { /* best effort */ }
+  });
+}
 
 export const ORDER_STATUSES = {
   PENDING: 'pending',
@@ -104,14 +116,7 @@ export function createOrder({ customerName, customerEmail, items }) {
       orderId: id,
     });
     if (!result.ok) {
-      // Safety net (should not happen after the check above): undo what was applied
-      applied.forEach((l) =>
-        applyStockChange(l.productId, l.quantity, {
-          type: ADJUSTMENT_TYPES.CANCEL,
-          reason: `Rollback of failed order ${orderNumber}`,
-          orderId: id,
-        })
-      );
+      rollbackStock(applied, id, orderNumber);
       return { ok: false, errors: { items: result.error } };
     }
     applied.push(line);
@@ -126,13 +131,20 @@ export function createOrder({ customerName, customerEmail, items }) {
     items: lines,
     total: roundMoney(lines.reduce((sum, l) => sum + l.price * l.quantity, 0)),
     status: ORDER_STATUSES.PENDING,
-    stockRestored: false,            // rule 4 depends on this flag
+    stockRestored: false,
     statusHistory: [{ status: ORDER_STATUSES.PENDING, timestamp: t }],
     createdAt: t,
     updatedAt: t,
   };
-  orders.unshift(order);
-  save('orders', orders);
+
+  try {
+    orders.unshift(order);
+    save('orders', orders);
+  } catch (err) {
+    if (!(err instanceof StorageError)) throw err;
+    rollbackStock(applied, id, orderNumber);   // if order save fails, restore stock to avoid losing items
+    return { ok: false, errors: { items: err.message } };
+  }
 
   const units = lines.reduce((s, l) => s + l.quantity, 0);
   logActivity(

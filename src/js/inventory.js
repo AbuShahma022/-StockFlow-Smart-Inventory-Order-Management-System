@@ -1,4 +1,4 @@
-import { load, save, generateId, nowISO } from '../storage.js';
+import { load, save, generateId, nowISO, StorageError  } from '../storage.js';
 import { getProducts, getProductById, getStockStatus } from '../products.js';
 import { logActivity, ACTIVITY_TYPES } from '../logger.js';
 
@@ -39,32 +39,39 @@ export function applyStockChange(productId, delta, { type, reason = '', orderId 
   const index = products.findIndex((p) => p.id === productId);
   if (index === -1) return { ok: false, error: 'Product not found.' };
 
-  const product = products[index];
+ const product = products[index];
   const newStock = product.stock + delta;
 
-  // The rule: stock can never go negative
   if (newStock < 0) {
     return { ok: false, error: `Not enough stock for "${product.name}". Available: ${product.stock}.` };
   }
 
+  const original = [...products];
   products[index] = { ...product, stock: newStock, updatedAt: nowISO() };
-  save('products', products);
 
-  const adjustments = load('adjustments');
-  adjustments.unshift({
-    id: generateId('adj'),
-    productId,
-    productName: product.name,   // snapshots, so history survives product deletion
-    sku: product.sku,
-    type,
-    quantity: Math.abs(delta),
-    previousStock: product.stock,
-    newStock,
-    reason,
-    orderId,
-    timestamp: nowISO(),
-  });
-  save('adjustments', adjustments.slice(0, MAX_HISTORY));
+  try {
+    save('products', products);
+
+    const adjustments = load('adjustments');
+    adjustments.unshift({
+      id: generateId('adj'),
+      productId,
+      productName: product.name,
+      sku: product.sku,
+      type,
+      quantity: Math.abs(delta),
+      previousStock: product.stock,
+      newStock,
+      reason,
+      orderId,
+      timestamp: nowISO(),
+    });
+    save('adjustments', adjustments.slice(0, MAX_HISTORY));
+  } catch (err) {
+    if (!(err instanceof StorageError)) throw err;
+    save('products', original); 
+    return { ok: false, error: err.message };
+  }
 
   return { ok: true, product: products[index], previousStock: product.stock };
 }

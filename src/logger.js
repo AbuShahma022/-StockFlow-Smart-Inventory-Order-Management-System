@@ -14,16 +14,13 @@ export const ACTIVITY_TYPES = {
 };
 
 export function logActivity(type, description) {
-  const activities = load('activities');
-
-  activities.unshift({          // newest first
-    id: generateId('act'),
-    type,
-    description,
-    timestamp: nowISO(),
-  });
-
-  save('activities', activities.slice(0, MAX_ENTRIES));
+  try {
+    const activities = load('activities');
+    activities.unshift({ id: generateId('act'), type, description, timestamp: nowISO() });
+    save('activities', activities.slice(0, MAX_ENTRIES));
+  } catch (err) {
+    console.warn('Activity could not be logged:', err);
+  }
 }
 
 export function getActivities({ type = 'all', limit = null } = {}) {

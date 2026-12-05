@@ -3,7 +3,9 @@ import heroImg from './assets/hero.png'
 import javascriptLogo from './assets/javascript.svg'
 import viteLogo from './assets/vite.svg'
 import { setupCounter } from './counter.js'
-import { load, seedIfEmpty, resetAll } from './storage.js';
+import { load, seedIfEmpty, resetAll,checkStorageHealth, StorageError } from './storage.js';
+import { showStorageProblem } from './js/errorState.js';
+
 import { logActivity, getActivities, ACTIVITY_TYPES } from './logger.js';
 import * as products from './products.js'
 import { closeModal , confirmDialog, toast } from './js/ui.js';
@@ -14,11 +16,6 @@ import { renderDashboardPage } from './js/dashboard.js';
 import { renderActivityPage } from './js/activityPage.js';
 
 
-seedIfEmpty();
-console.log('Products:', load('products'));
-window.products = products;
-
-window.resetAll = resetAll;
 
 function placeholder(title) {
   return (el) => {
@@ -34,6 +31,9 @@ const routes = {
   activity: renderActivityPage,
 };
 
+let blocked = false; // true while the storage error screen is showing
+
+
 const sidebar = document.getElementById('sidebar');
 const overlay = document.getElementById('sidebar-overlay');
 const setSidebar = (open) => {
@@ -43,6 +43,33 @@ const setSidebar = (open) => {
 document.getElementById('menu-btn').addEventListener('click', () => setSidebar(true));
 overlay.addEventListener('click', () => setSidebar(false));
 
+// ---------- Errors ----------
+function handleRuntimeError(err) {
+  if (!err) return;
+
+  if (err instanceof StorageError) {
+    if (err.code === 'corrupt' || err.code === 'unavailable') {
+      const health = checkStorageHealth();
+      if (!health.ok) {
+        if (!blocked) { blocked = true; showStorageProblem(health, boot); }
+      } else {
+        toast(err.message, 'error');
+      }
+      return;
+    }
+    toast(err.message, 'error'); // quota / write failures
+    return;
+  }
+
+  console.error(err);
+  toast('Something went wrong. Please try again.', 'error');
+}
+
+window.addEventListener('error', (e) => handleRuntimeError(e.error));
+window.addEventListener('unhandledrejection', (e) => handleRuntimeError(e.reason));
+
+
+// ---------- Router ----------
 function router() {
   const route = location.hash.replace('#/', '') || 'dashboard';
   const name = routes[route] ? route : 'dashboard';
@@ -53,11 +80,17 @@ function router() {
     a.classList.toggle('bg-slate-800', a.dataset.route === name);
     a.classList.toggle('font-semibold', a.dataset.route === name);
   });
-  routes[name](document.getElementById('view'));
+
+  try {
+    routes[name](document.getElementById('view'));
+  } catch (err) {
+    handleRuntimeError(err);
+  }
 }
 
-window.addEventListener('hashchange', router);
+window.addEventListener('hashchange', () => { if (!blocked) router(); });
 
+// ---------- Reset demo data button ----------
 document.getElementById('reset-btn').addEventListener('click', async () => {
   const ok = await confirmDialog({
     title: 'Reset all data?',
@@ -66,12 +99,26 @@ document.getElementById('reset-btn').addEventListener('click', async () => {
   });
   if (!ok) return;
 
-  resetAll();
-  router();                       // re-render the current page with fresh data
-  toast('Demo data has been reset.');
+  try {
+    resetAll();
+    router();
+    toast('Demo data has been reset.');
+  } catch (err) {
+    handleRuntimeError(err);
+  }
 });
 
+// ---------- Start ----------
+function boot() {
+  const health = checkStorageHealth();
+  if (!health.ok) {
+    blocked = true;
+    showStorageProblem(health, boot);
+    return;
+  }
+  blocked = false;
+  seedIfEmpty();
+  router();
+}
 
-router();
-
-window.resetAll = resetAll; 
+boot();

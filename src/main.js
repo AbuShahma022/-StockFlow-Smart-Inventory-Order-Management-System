@@ -10,6 +10,8 @@ import { closeModal , confirmDialog, toast } from './js/ui.js';
 import { renderProductsPage } from './js/productsPage.js';
 import { renderInventoryPage } from './js/inventoryPage.js';
 import { renderOrdersPage } from './js/ordersPage.js';
+import { renderDashboardPage } from './js/dashboard.js';
+import { renderActivityPage } from './js/activityPage.js';
 
 
 seedIfEmpty();
@@ -25,11 +27,11 @@ function placeholder(title) {
   };
 }
 const routes = {
-  dashboard: placeholder('Dashboard'),
+  dashboard: renderDashboardPage,
   products: renderProductsPage,
   inventory: renderInventoryPage,
   orders: renderOrdersPage,
-  activity: placeholder('Activity Log'),
+  activity: renderActivityPage,
 };
 
 const sidebar = document.getElementById('sidebar');
